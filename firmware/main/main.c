@@ -1,6 +1,7 @@
-#include <stdio.h>
+#include "esp_log.h"
 
-void app_main(void)
-{
+#define TAG (__func__)
 
+void app_main(void) {
+    ESP_LOGI(TAG, "Hello, world!");
 }
