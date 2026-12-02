@@ -2,6 +2,11 @@
 
 #define TAG (__func__)
 
+#include "event_mgr.h"
+
 void app_main(void) {
-    ESP_LOGI(TAG, "Hello, world!");
+    if (!event_mgr_init()) {
+        ESP_LOGE(TAG, "Failed to start Event Manager");
+        return;
+    }
 }
