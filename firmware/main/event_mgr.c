@@ -1,5 +1,7 @@
 #include "event_mgr.h"
 
+#include "audio.h"
+#include "bluetooth.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -24,8 +26,14 @@ static SystemEventMgr mgr = {
 
 static bool act_basic_init_cb(void) {
     ESP_LOGD(__func__, "callback reached");
-    /* NOTE: Here must be implementation */
-    if (!event_mgr_send_event(EV_BASIC_INIT_SUCCESS)) {
+
+    bool ret = true;
+    if (!(ret = audio_init())) {
+        ESP_LOGE(__func__, "audio_init failed");
+    }
+
+    SystemEvent res_event = (ret) ? EV_BASIC_INIT_SUCCESS : EV_BASIC_INIT_ERROR;
+    if (!event_mgr_send_event(res_event)) {
         ESP_LOGE(__func__, "event_mgr_send_event failed");
         return false;
     }
@@ -34,16 +42,17 @@ static bool act_basic_init_cb(void) {
 
 static bool act_basic_destroy_cb(void) {
     ESP_LOGD(__func__, "callback reached");
-    /* NOTE: Here must be implementation */
-
+    audio_destroy();
     /* No event */
     return true;
 }
 
 static bool act_init_conn_mode_cb(void) {
     ESP_LOGD(__func__, "callback reached");
-    /* NOTE: Here must be implementation */
-    if (!event_mgr_send_event(EV_WIFI_INIT_REQ)) {
+
+    bool cond = true; /* NOTE: Here must be implementation */
+    SystemEvent res_event = (cond) ? EV_BTH_INIT_REQ : EV_WIFI_INIT_REQ;
+    if (!event_mgr_send_event(res_event)) {
         ESP_LOGE(__func__, "event_mgr_send_event failed");
         return false;
     }
@@ -52,8 +61,13 @@ static bool act_init_conn_mode_cb(void) {
 
 static bool act_init_bth_cb(void) {
     ESP_LOGD(__func__, "callback reached");
-    /* NOTE: Here must be implementation */
-    if (!event_mgr_send_event(EV_BTH_INIT_SUCCESS)) {
+    bool ret;
+
+    if (!(ret = bluetooth_init())) {
+        ESP_LOGE(__func__, "bluetooth_init failed");
+    }
+    SystemEvent event = (ret) ? EV_BTH_INIT_SUCCESS : EV_BTH_INIT_ERROR;
+    if (!event_mgr_send_event(event)) {
         ESP_LOGE(__func__, "event_mgr_send_event failed");
         return false;
     }
@@ -62,8 +76,7 @@ static bool act_init_bth_cb(void) {
 
 static bool act_destroy_bth_cb(void) {
     ESP_LOGD(__func__, "callback reached");
-    /* NOTE: Here must be implementation */
-
+    bluetooth_destroy();
     /* No event */
     return true;
 }
@@ -262,7 +275,7 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
         .from = ST_BTH_MOD_INIT,
         .event = EV_BTH_INIT_ERROR,
         .to = ST_ERROR,
-        .actions = ACT_RESTART_REQUEST,
+        .actions = ACT_DESTROY_BTH | ACT_RESTART_REQUEST,
     },
 
     /* WiFi transitions */
