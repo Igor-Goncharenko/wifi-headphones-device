@@ -1,10 +1,9 @@
 #include "esp_err.h"
 #include "esp_log.h"
+#include "event_mgr.h"
 #include "nvs_flash.h"
 
-#define TAG (__func__)
-
-#include "event_mgr.h"
+static const char *TAG = "MAIN";
 
 void app_main(void) {
     esp_err_t ret;
@@ -17,7 +16,9 @@ void app_main(void) {
     ESP_ERROR_CHECK(ret);
 
     if (!event_mgr_init()) {
-        ESP_LOGE(TAG, "Failed to start Event Manager");
+        ESP_LOGE(TAG, "%s: Failed to start Event Manager", __func__);
         return;
     }
+
+    ESP_LOGI(TAG, "%s: Main finished", __func__);
 }

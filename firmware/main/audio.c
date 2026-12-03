@@ -9,6 +9,8 @@
 #include <stdatomic.h>
 #include <stdbool.h>
 
+static const char *TAG = "AUDIO";
+
 static Audio audio = {
     .initialized = false,
     .running = ATOMIC_VAR_INIT(false),
@@ -24,7 +26,7 @@ static void i2s_destroy(void) {
     if (audio.i2s_chan != NULL) {
         i2s_del_channel(audio.i2s_chan);
         audio.i2s_chan = NULL;
-        ESP_LOGD(__func__, "i2s channel destroyed");
+        ESP_LOGD(TAG, "%s: i2s channel destroyed", __func__);
     }
 }
 
@@ -33,7 +35,7 @@ static bool i2s_init(void) {
     i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
     ret = i2s_new_channel(&chan_cfg, &audio.i2s_chan, NULL);
     if (ret != ESP_OK) {
-        ESP_LOGE(__func__, "i2s_new_channel failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: i2s_new_channel failed: %s", __func__, esp_err_to_name(ret));
         i2s_destroy();
         return false;
     }
@@ -60,19 +62,19 @@ static bool i2s_init(void) {
 
     ret = i2s_channel_init_std_mode(audio.i2s_chan, &std_cfg);
     if (ret != ESP_OK) {
-        ESP_LOGE(__func__, "i2s_channel_init_std_mode failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: i2s_channel_init_std_mode failed: %s", __func__, esp_err_to_name(ret));
         i2s_destroy();
         return false;
     }
 
     ret = i2s_channel_enable(audio.i2s_chan);
     if (ret != ESP_OK) {
-        ESP_LOGE(__func__, "i2s_channel_enable failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: i2s_channel_enable failed: %s", __func__, esp_err_to_name(ret));
         i2s_destroy();
         return false;
     }
 
-    ESP_LOGI(__func__, "I2S initialized (BCK=%d, WS=%d, DOUT=%d)", I2S_BCK_IO, I2S_WS_IO,
+    ESP_LOGI(TAG, "%s: I2S initialized (BCK=%d, WS=%d, DOUT=%d)", __func__, I2S_BCK_IO, I2S_WS_IO,
              I2S_DO_IO);
     return true;
 }
@@ -92,30 +94,30 @@ static void i2s_output_task(void *arg) {
 
     vTaskDelete(NULL);
     audio.i2s_task = NULL;
-    ESP_LOGI(__func__, "i2s output task stopped");
+    ESP_LOGI(TAG, "%s: i2s output task stopped", __func__);
 }
 
 bool audio_init(void) {
     if (audio.initialized) {
-        ESP_LOGE(__func__, "Audio already initialized");
+        ESP_LOGE(TAG, "%s: Audio already initialized", __func__);
         return false;
     }
 
     audio.ringbuf = xRingbufferCreate(RINGBUF_SIZE, RINGBUF_TYPE_BYTEBUF);
     if (audio.ringbuf == NULL) {
-        ESP_LOGE(__func__, "Ringbuf init failed");
+        ESP_LOGE(TAG, "%s: Ringbuf init failed", __func__);
         audio_destroy();
         return false;
     }
 
     atomic_store(&audio.running, true);
     if (xTaskCreate(i2s_output_task, "i2s_out", 4096, NULL, 5, &audio.i2s_task) != pdTRUE) {
-        ESP_LOGE(__func__, "Failed to create i2s task");
+        ESP_LOGE(TAG, "%s: Failed to create i2s task", __func__);
         audio_destroy();
         return false;
     }
 
-    ESP_LOGI(__func__, "Ringbuf initialized successfully");
+    ESP_LOGI(TAG, "%s: Ringbuf initialized successfully", __func__);
     audio.initialized = true;
     return true;
 }
@@ -123,7 +125,7 @@ bool audio_init(void) {
 void audio_destroy(void) {
     atomic_store(&audio.running, false);
     if (audio.i2s_task != NULL) {
-        ESP_LOGW(__func__, "Force i2s task stop");
+        ESP_LOGW(TAG, "%s: Force i2s task stop", __func__);
         vTaskDelete(audio.i2s_task);
         audio.i2s_task = NULL;
     }

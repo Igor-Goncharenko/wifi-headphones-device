@@ -9,6 +9,8 @@
 
 #include <stdbool.h>
 
+static const char *TAG = "BT";
+
 static void a2dp_data_cb(const uint8_t *buf, uint32_t len) {
     audio_data_cb(buf, len);
 }
@@ -16,7 +18,7 @@ static void a2dp_data_cb(const uint8_t *buf, uint32_t len) {
 static void a2dp_event_cb(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *param) {
     switch (event) {
         case ESP_A2D_CONNECTION_STATE_EVT:
-            ESP_LOGI(__func__, "A2DP connection state: %d", param->conn_stat.state);
+            ESP_LOGI(TAG, "%s: A2DP connection state: %d", __func__, param->conn_stat.state);
             break;
 
         case ESP_A2D_AUDIO_CFG_EVT: {
@@ -32,14 +34,15 @@ static void a2dp_event_cb(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *param) {
                     sample_rate = 32000;
                 }
 
-                ESP_LOGI(__func__, "SBC configured, setting I2S sample rate to %d Hz", sample_rate);
+                ESP_LOGI(TAG, "%s: SBC configured, setting I2S sample rate to %d Hz", __func__,
+                         sample_rate);
                 audio_update_sample_rate(sample_rate);
             }
             break;
         }
 
         case ESP_A2D_AUDIO_STATE_EVT:
-            ESP_LOGI(__func__, "A2DP audio state: %d", param->audio_stat.state);
+            ESP_LOGI(TAG, "%s: A2DP audio state: %d", __func__, param->audio_stat.state);
             break;
 
         default:
@@ -53,93 +56,94 @@ bool bluetooth_init(void) {
 
     ret = esp_bt_controller_init(&bt_cfg);
     if (ret != ESP_OK) {
-        ESP_LOGE(__func__, "esp_bt_controller_init failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: esp_bt_controller_init failed: %s", __func__, esp_err_to_name(ret));
         bluetooth_destroy();
         return false;
     }
 
     ret = esp_bt_controller_enable(ESP_BT_MODE_CLASSIC_BT);
     if (ret != ESP_OK) {
-        ESP_LOGE(__func__, "esp_bt_controller_enable failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: esp_bt_controller_enable failed: %s", __func__, esp_err_to_name(ret));
         bluetooth_destroy();
         return false;
     }
 
     ret = esp_bluedroid_init();
     if (ret != ESP_OK) {
-        ESP_LOGE(__func__, "esp_bluedroid_init failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: esp_bluedroid_init failed: %s", __func__, esp_err_to_name(ret));
         bluetooth_destroy();
         return false;
     }
 
     ret = esp_bluedroid_enable();
     if (ret != ESP_OK) {
-        ESP_LOGE(__func__, "esp_bluedroid_enable failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: esp_bluedroid_enable failed: %s", __func__, esp_err_to_name(ret));
         bluetooth_destroy();
         return false;
     }
 
     ret = esp_a2d_register_callback(a2dp_event_cb);
     if (ret != ESP_OK) {
-        ESP_LOGE(__func__, "esp_a2d_register_callback failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: esp_a2d_register_callback failed: %s", __func__, esp_err_to_name(ret));
         bluetooth_destroy();
         return false;
     }
 
     ret = esp_a2d_sink_register_data_callback(a2dp_data_cb);
     if (ret != ESP_OK) {
-        ESP_LOGE(__func__, "esp_a2d_sink_register_data_callback failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: esp_a2d_sink_register_data_callback failed: %s", __func__,
+                 esp_err_to_name(ret));
         bluetooth_destroy();
         return false;
     }
 
     ret = esp_a2d_sink_init();
     if (ret != ESP_OK) {
-        ESP_LOGE(__func__, "esp_a2d_sink_init failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: esp_a2d_sink_init failed: %s", __func__, esp_err_to_name(ret));
         bluetooth_destroy();
         return false;
     }
 
     ret = esp_bt_gap_set_device_name("ESP_SPEAKER");
     if (ret != ESP_OK) {
-        ESP_LOGE(__func__, "esp_bt_gap_set_device_name failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: esp_bt_gap_set_device_name failed: %s", __func__, esp_err_to_name(ret));
         bluetooth_destroy();
         return false;
     }
 
     ret = esp_bt_gap_set_scan_mode(ESP_BT_CONNECTABLE, ESP_BT_GENERAL_DISCOVERABLE);
     if (ret != ESP_OK) {
-        ESP_LOGE(__func__, "esp_bt_gap_set_scan_mode failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: esp_bt_gap_set_scan_mode failed: %s", __func__, esp_err_to_name(ret));
         bluetooth_destroy();
         return false;
     }
 
-    ESP_LOGI(__func__, "Bluetooth A2DP Sink ready. Device name: ESP_SPEAKER");
+    ESP_LOGI(TAG, "%s: Bluetooth A2DP Sink ready. Device name: ESP_SPEAKER", __func__);
     return true;
 }
 
 void bluetooth_destroy(void) {
-    ESP_LOGI(__func__, "Starting Bluetooth destroy sequence...");
+    ESP_LOGI(TAG, "%s: Starting Bluetooth destroy sequence...", __func__);
 
     esp_err_t ret = esp_bluedroid_disable();
     if (ret != ESP_OK && ret != ESP_ERR_INVALID_STATE) {
-        ESP_LOGE(__func__, "esp_bluedroid_disable failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: esp_bluedroid_disable failed: %s", __func__, esp_err_to_name(ret));
     }
 
     ret = esp_bluedroid_deinit();
     if (ret != ESP_OK && ret != ESP_ERR_INVALID_STATE) {
-        ESP_LOGE(__func__, "esp_bluedroid_deinit failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: esp_bluedroid_deinit failed: %s", __func__, esp_err_to_name(ret));
     }
 
     ret = esp_bt_controller_disable();
     if (ret != ESP_OK && ret != ESP_ERR_INVALID_STATE) {
-        ESP_LOGE(__func__, "esp_bt_controller_disable failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: esp_bt_controller_disable failed: %s", __func__, esp_err_to_name(ret));
     }
 
     ret = esp_bt_controller_deinit();
     if (ret != ESP_OK && ret != ESP_ERR_INVALID_STATE) {
-        ESP_LOGE(__func__, "esp_bt_controller_deinit failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG, "%s: esp_bt_controller_deinit failed: %s", __func__, esp_err_to_name(ret));
     }
 
-    ESP_LOGI(__func__, "Bluetooth destroy sequence completed.");
+    ESP_LOGI(TAG, "%s: Bluetooth destroy sequence completed.", __func__);
 }

@@ -11,6 +11,8 @@
 #include <stddef.h>
 #include <string.h>
 
+static const char *TAG = "EVENT_MGR";
+
 static SystemEventMgr mgr = {
     .initialized = false,
     .state = ST_UNINITIALIZED,
@@ -25,74 +27,74 @@ static SystemEventMgr mgr = {
 /***** Actions *****/
 
 static bool act_basic_init_cb(void) {
-    ESP_LOGD(__func__, "callback reached");
+    ESP_LOGD(TAG, "%s: callback reached", __func__);
 
     bool ret = true;
     if (!(ret = audio_init())) {
-        ESP_LOGE(__func__, "audio_init failed");
+        ESP_LOGE(TAG, "%s: audio_init failed", __func__);
     }
 
     SystemEvent res_event = (ret) ? EV_BASIC_INIT_SUCCESS : EV_BASIC_INIT_ERROR;
     if (!event_mgr_send_event(res_event)) {
-        ESP_LOGE(__func__, "event_mgr_send_event failed");
+        ESP_LOGE(TAG, "%s: event_mgr_send_event failed", __func__);
         return false;
     }
     return true;
 }
 
 static bool act_basic_destroy_cb(void) {
-    ESP_LOGD(__func__, "callback reached");
+    ESP_LOGD(TAG, "%s: callback reached", __func__);
     audio_destroy();
     /* No event */
     return true;
 }
 
 static bool act_init_conn_mode_cb(void) {
-    ESP_LOGD(__func__, "callback reached");
+    ESP_LOGD(TAG, "%s: callback reached", __func__);
 
     bool cond = true; /* NOTE: Here must be implementation */
     SystemEvent res_event = (cond) ? EV_BTH_INIT_REQ : EV_WIFI_INIT_REQ;
     if (!event_mgr_send_event(res_event)) {
-        ESP_LOGE(__func__, "event_mgr_send_event failed");
+        ESP_LOGE(TAG, "%s: event_mgr_send_event failed", __func__);
         return false;
     }
     return true;
 }
 
 static bool act_init_bth_cb(void) {
-    ESP_LOGD(__func__, "callback reached");
+    ESP_LOGD(TAG, "%s: callback reached", __func__);
     bool ret;
 
     if (!(ret = bluetooth_init())) {
-        ESP_LOGE(__func__, "bluetooth_init failed");
+        ESP_LOGE(TAG, "%s: bluetooth_init failed", __func__);
     }
     SystemEvent event = (ret) ? EV_BTH_INIT_SUCCESS : EV_BTH_INIT_ERROR;
     if (!event_mgr_send_event(event)) {
-        ESP_LOGE(__func__, "event_mgr_send_event failed");
+        ESP_LOGE(TAG, "%s: event_mgr_send_event failed", __func__);
         return false;
     }
     return true;
 }
 
 static bool act_destroy_bth_cb(void) {
-    ESP_LOGD(__func__, "callback reached");
+    ESP_LOGD(TAG, "%s: callback reached", __func__);
     bluetooth_destroy();
     /* No event */
     return true;
 }
 
 static bool act_init_wifi_cb(void) {
-    ESP_LOGD(__func__, "callback reached");
+    ESP_LOGD(TAG, "%s: callback reached", __func__);
     /* NOTE: Here must be implementation */
     if (!event_mgr_send_event(EV_WIFI_INIT_SUCCESS)) {
-        ESP_LOGE(__func__, "event_mgr_send_event failed");
+        ESP_LOGE(TAG, "%s: event_mgr_send_event failed", __func__);
         return false;
     }
     return true;
 }
 
 static bool act_destroy_wifi_cb(void) {
-    ESP_LOGD(__func__, "callback reached");
+    ESP_LOGD(TAG, "%s: callback reached", __func__);
     /* NOTE: Here must be implementation */
 
     /* No event */
@@ -100,17 +102,17 @@ static bool act_destroy_wifi_cb(void) {
 }
 
 static bool act_start_discovery_cb(void) {
-    ESP_LOGD(__func__, "callback reached");
+    ESP_LOGD(TAG, "%s: callback reached", __func__);
     /* NOTE: Here must be implementation */
     if (!event_mgr_send_event(EV_DISCOVERY_INIT_SUCCESS)) {
-        ESP_LOGE(__func__, "event_mgr_send_event failed");
+        ESP_LOGE(TAG, "%s: event_mgr_send_event failed", __func__);
         return false;
     }
     return true;
 }
 
 static bool act_stop_discovery_cb(void) {
-    ESP_LOGD(__func__, "callback reached");
+    ESP_LOGD(TAG, "%s: callback reached", __func__);
     /* NOTE: Here must be implementation */
 
     /* No event */
@@ -118,17 +120,17 @@ static bool act_stop_discovery_cb(void) {
 }
 
 static bool act_cl_conn_init_cb(void) {
-    ESP_LOGD(__func__, "callback reached");
+    ESP_LOGD(TAG, "%s: callback reached", __func__);
     /* NOTE: Here must be implementation */
     if (!event_mgr_send_event(EV_CL_CONN_INIT_SUCCESS)) {
-        ESP_LOGE(__func__, "event_mgr_send_event failed");
+        ESP_LOGE(TAG, "%s: event_mgr_send_event failed", __func__);
         return false;
     }
     return true;
 }
 
 static bool act_cl_conn_close_cb(void) {
-    ESP_LOGD(__func__, "callback reached");
+    ESP_LOGD(TAG, "%s: callback reached", __func__);
     /* NOTE: Here must be implementation */
 
     /* No event */
@@ -136,10 +138,10 @@ static bool act_cl_conn_close_cb(void) {
 }
 
 static bool act_restart_cb(void) {
-    ESP_LOGD(__func__, "callback reached");
+    ESP_LOGD(TAG, "%s: callback reached", __func__);
     /* NOTE: Here must be implementation */
     if (!event_mgr_send_event(EV_RESTART_REQ)) {
-        ESP_LOGE(__func__, "event_mgr_send_event failed");
+        ESP_LOGE(TAG, "%s: event_mgr_send_event failed", __func__);
         return false;
     }
     return true;
@@ -207,7 +209,7 @@ static bool handle_action(uint32_t actions) {
     for (size_t i = 0; i < N_ACTIONS; i++) {
         if ((actions & ACTIONS[i].action) != 0) {
             if (ACTIONS[i].callback != NULL && !ACTIONS[i].callback()) {
-                ESP_LOGD(__func__, "Action 0x%02x callback failed", actions);
+                ESP_LOGD(TAG, "%s: Action 0x%02x callback failed", __func__, actions);
                 ret = false;
             }
         }
@@ -401,10 +403,10 @@ static const SystemEventMgrTransition *find_transition(SystemState state, System
 }
 
 static void handle_event(SystemEvent event) {
-    ESP_LOGI(__func__, "Handling event=0x%02x, state=0x%02x", event, mgr.state);
+    ESP_LOGI(TAG, "%s: Handling event=0x%02x, state=0x%02x", __func__, event, mgr.state);
 
     if (mgr.state == ST_ERROR) {
-        ESP_LOGW(__func__, "In 'ST_ERROR' state, ignoring event 0x%02x", event);
+        ESP_LOGW(TAG, "%s: In 'ST_ERROR' state, ignoring event 0x%02x", __func__, event);
         return;
     }
 
@@ -412,13 +414,13 @@ static void handle_event(SystemEvent event) {
 
     if (t != NULL) {
         if (!xQueueSend(mgr.actions_queue, &t->actions, pdMS_TO_TICKS(100))) {
-            ESP_LOGW(__func__, "Event queue full, dropping event 0x%X", event);
+            ESP_LOGW(TAG, "%s: Event queue full, dropping event 0x%X", __func__, event);
         } else {
             mgr.state = t->to;
         }
     } else {
-        ESP_LOGE(__func__, "Incorrect transition: state(0x%02x) -> event(0x%02x)", mgr.state,
-                 event);
+        ESP_LOGE(TAG, "%s: Incorrect transition: state(0x%02x) -> event(0x%02x)", __func__,
+                 mgr.state, event);
     }
 }
 
@@ -427,7 +429,7 @@ static void handle_event(SystemEvent event) {
 static void event_mgr_event_task(void *arg) {
     SystemEvent event;
 
-    ESP_LOGI(__func__, "Event Manager Actions task started");
+    ESP_LOGI(TAG, "%s: Event Manager Actions task started", __func__);
 
     while (atomic_load(&mgr.running)) {
         if (xQueueReceive(mgr.event_queue, &event, pdMS_TO_TICKS(1000)) == pdTRUE) {
@@ -442,7 +444,7 @@ static void event_mgr_event_task(void *arg) {
 static void event_mgr_actions_task(void *arg) {
     SystemAction action;
 
-    ESP_LOGI(__func__, "Event Manager Actions task started");
+    ESP_LOGI(TAG, "%s: Event Manager Actions task started", __func__);
 
     while (atomic_load(&mgr.running)) {
         if (xQueueReceive(mgr.actions_queue, &action, pdMS_TO_TICKS(1000)) == pdTRUE) {
@@ -458,27 +460,27 @@ static void event_mgr_actions_task(void *arg) {
 
 bool event_mgr_init(void) {
     if (mgr.initialized) {
-        ESP_LOGW(__func__, "Event manager already initialized");
+        ESP_LOGW(TAG, "%s: Event manager already initialized", __func__);
         return false;
     }
 
     mgr.event_queue = xQueueCreate(EVENT_MGR_EVENT_QUEUE_LEN, sizeof(SystemEvent));
     if (mgr.event_queue == NULL) {
-        ESP_LOGE(__func__, "failed to init event_queue");
+        ESP_LOGE(TAG, "%s: failed to init event_queue", __func__);
         event_mgr_destroy();
         return false;
     }
 
     mgr.actions_queue = xQueueCreate(EVENT_MGR_ACTIONS_QUEUE_LEN, sizeof(uint32_t));
     if (mgr.actions_queue == NULL) {
-        ESP_LOGE(__func__, "failed to init action_queue");
+        ESP_LOGE(TAG, "%s: failed to init action_queue", __func__);
         event_mgr_destroy();
         return false;
     }
 
     mgr.event_mtx = xSemaphoreCreateMutex();
     if (mgr.event_mtx == NULL) {
-        ESP_LOGE(__func__, "failed to init mtx");
+        ESP_LOGE(TAG, "%s: failed to init mtx", __func__);
         event_mgr_destroy();
         return false;
     }
@@ -487,18 +489,18 @@ bool event_mgr_init(void) {
 
     if (xTaskCreate(event_mgr_event_task, "event_mgr_event_task", 4096, NULL, 5, &mgr.event_hndl) !=
         pdTRUE) {
-        ESP_LOGE(__func__, "Failed to create task \"event_mgr_event_task\"");
+        ESP_LOGE(TAG, "%s: Failed to create task \", __func__event_mgr_event_task\"");
         event_mgr_destroy();
         return false;
     }
     if (xTaskCreate(event_mgr_actions_task, "event_mgr_actions_task", 4096, NULL, 5,
                     &mgr.actions_hndl) != pdTRUE) {
-        ESP_LOGE(__func__, "Failed to create task \"event_mgr_event_task\"");
+        ESP_LOGE(TAG, "%s: Failed to create task \", __func__event_mgr_event_task\"");
         event_mgr_destroy();
         return false;
     }
 
-    ESP_LOGI(__func__, "event manager created successfully");
+    ESP_LOGI(TAG, "%s: event manager created successfully", __func__);
     mgr.initialized = true;
     return true;
 }
@@ -511,7 +513,7 @@ void event_mgr_destroy(void) {
     }
 
     if (mgr.event_hndl || mgr.actions_hndl) {
-        ESP_LOGW(__func__, "Tasks did not finish in time, force stop");
+        ESP_LOGW(TAG, "%s: Tasks did not finish in time, force stop", __func__);
         if (mgr.event_hndl) {
             vTaskDelete(mgr.event_hndl);
             mgr.event_hndl = NULL;
@@ -535,13 +537,13 @@ void event_mgr_destroy(void) {
         mgr.event_mtx = NULL;
     }
 
-    ESP_LOGI(__func__, "event manager destroyed");
+    ESP_LOGI(TAG, "%s: event manager destroyed", __func__);
     mgr.initialized = false;
 }
 
 bool event_mgr_send_event(SystemEvent event) {
     if (!atomic_load(&mgr.running)) {
-        ESP_LOGW(__func__, "Event manager is not running");
+        ESP_LOGW(TAG, "%s: Event manager is not running", __func__);
         return false;
     }
 
@@ -549,12 +551,12 @@ bool event_mgr_send_event(SystemEvent event) {
 
     if (xSemaphoreTake(mgr.event_mtx, pdMS_TO_TICKS(100)) == pdTRUE) {
         if (!xQueueSend(mgr.event_queue, &event, pdMS_TO_TICKS(100))) {
-            ESP_LOGW(__func__, "Event queue full, dropping event 0x%X", event);
+            ESP_LOGW(TAG, "%s: Event queue full, dropping event 0x%X", __func__, event);
             ret = false;
         }
         xSemaphoreGive(mgr.event_mtx);
     } else {
-        ESP_LOGW(__func__, "Failed to take mutex, dropping event 0x%X", event);
+        ESP_LOGW(TAG, "%s: Failed to take mutex, dropping event 0x%X", __func__, event);
         ret = false;
     }
     return ret;
