@@ -10,10 +10,6 @@
 
 #define RINGBUF_SIZE (32 * 1024) /* 32 kb */
 
-#define I2S_BCK_IO GPIO_NUM_26
-#define I2S_WS_IO GPIO_NUM_25
-#define I2S_DO_IO GPIO_NUM_22
-
 typedef struct Audio {
     bool initialized;
 

@@ -6,6 +6,7 @@
 #include "event_mgr.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/ringbuf.h"
+#include "sdkconfig.h"
 
 #include <stdatomic.h>
 #include <stdbool.h>
@@ -42,15 +43,15 @@ static bool i2s_init(void) {
     }
 
     i2s_std_config_t std_cfg = {
-        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(44100),
+        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(CONFIG_DEFAULT_SAMPLE_RATE),
         .slot_cfg =
             I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO),
         .gpio_cfg =
             {
                 .mclk = I2S_GPIO_UNUSED,
-                .bclk = I2S_BCK_IO,
-                .ws = I2S_WS_IO,
-                .dout = I2S_DO_IO,
+                .bclk = CONFIG_I2S_BCLK_GPIO,
+                .ws = CONFIG_I2S_WS_GPIO,
+                .dout = CONFIG_I2S_DOUT_GPIO,
                 .din = I2S_GPIO_UNUSED,
                 .invert_flags =
                     {
@@ -75,8 +76,8 @@ static bool i2s_init(void) {
         return false;
     }
 
-    ESP_LOGI(TAG, "%s: I2S initialized (BCK=%d, WS=%d, DOUT=%d)", __func__, I2S_BCK_IO, I2S_WS_IO,
-             I2S_DO_IO);
+    ESP_LOGI(TAG, "%s: I2S initialized (BCK=%d, WS=%d, DOUT=%d)", __func__, CONFIG_I2S_BCLK_GPIO,
+             CONFIG_I2S_WS_GPIO, CONFIG_I2S_DOUT_GPIO);
     return true;
 }
 

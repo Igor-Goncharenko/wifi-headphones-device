@@ -1,0 +1,24 @@
+menu "WiFi Headphones Configuration"
+    menu "Audio"
+        config DEFAULT_SAMPLE_RATE
+            int "Default Sample Rate"
+            default 44100
+    endmenu
+
+    menu "Hardware conf"
+        config I2S_BCLK_GPIO
+            int "I2S BCLK GPIO"
+            default 26
+            range 2 39
+
+        config I2S_WS_GPIO
+            int "I2S WS GPIO"
+            default 25
+            range 2 39
+
+        config I2S_DOUT_GPIO
+            int "I2S DOUT GPIO"
+            default 22
+            range 2 39
+    endmenu
+endmenu
