@@ -423,6 +423,10 @@ bool event_mgr_init(void) {
 
     ESP_LOGI(TAG, "%s: event manager created successfully", __func__);
     s_mgr.initialized = true;
+
+    /* Send first event */
+    event_mgr_send_event(EV_AUDIO_INIT_REQ);
+
     return true;
 }
 

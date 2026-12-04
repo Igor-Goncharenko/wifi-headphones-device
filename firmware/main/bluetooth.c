@@ -56,6 +56,23 @@ static void a2dp_event_cb(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *param) {
     }
 }
 
+static void bt_app_gap_cb(esp_bt_gap_cb_event_t event, esp_bt_gap_cb_param_t *param) {
+    switch (event) {
+        case ESP_BT_GAP_AUTH_CMPL_EVT:
+            if (param->auth_cmpl.stat == ESP_BT_STATUS_SUCCESS) {
+                ESP_LOGI(TAG, "Authentication success: %s", param->auth_cmpl.device_name);
+            } else {
+                ESP_LOGE(TAG, "Authentication failed, status: %d", param->auth_cmpl.stat);
+            }
+            break;
+        case ESP_BT_GAP_CFM_REQ_EVT:
+            esp_bt_gap_ssp_confirm_reply(param->cfm_req.bda, true);
+            break;
+        default:
+            break;
+    }
+}
+
 bool bth_init(void) {
     esp_err_t ret;
     esp_bt_controller_config_t bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
@@ -106,6 +123,13 @@ bool bth_init(void) {
     ret = esp_bt_gap_set_device_name("ESP_SPEAKER");
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "%s: esp_bt_gap_set_device_name failed: %s", __func__, esp_err_to_name(ret));
+        goto error;
+    }
+
+    ret = esp_bt_gap_register_callback(bt_app_gap_cb);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "%s: esp_bt_gap_register_callback failed: %s", __func__,
+                 esp_err_to_name(ret));
         goto error;
     }
 

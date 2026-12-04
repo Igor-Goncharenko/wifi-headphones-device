@@ -121,12 +121,18 @@ bool audio_init(void) {
         goto error;
     }
 
-    ESP_LOGI(TAG, "%s: Ringbuf initialized successfully", __func__);
+    if (!i2s_init()) {
+        ESP_LOGE(TAG, "%s: i2s_init failed");
+        goto error;
+    }
+
+    ESP_LOGI(TAG, "%s: audio initialized successfully", __func__);
     event_mgr_send_event(EV_AUDIO_INIT_SUCCESS);
     s_audio.initialized = true;
     return true;
 
 error:
+    ESP_LOGE(TAG, "%s: audio initialization failed");
     audio_destroy();
     event_mgr_send_event(EV_AUDIO_INIT_ERROR);
     return false;
@@ -144,7 +150,11 @@ bool audio_destroy(void) {
         vRingbufferDelete(s_audio.ringbuf);
         s_audio.ringbuf = NULL;
     }
+
+    i2s_destroy();
+
     s_audio.initialized = false;
+    ESP_LOGI(TAG, "%s: audio destroyed successfully");
 
     return true;
 }
