@@ -119,13 +119,13 @@ bool audio_init(void) {
     }
 
     ESP_LOGI(TAG, "%s: Ringbuf initialized successfully", __func__);
-    event_mgr_send_event(EV_BASIC_INIT_SUCCESS);
+    event_mgr_send_event(EV_AUDIO_INIT_SUCCESS);
     s_audio.initialized = true;
     return true;
 
 error:
     audio_destroy();
-    event_mgr_send_event(EV_BASIC_INIT_ERROR);
+    event_mgr_send_event(EV_AUDIO_INIT_ERROR);
     return false;
 }
 
