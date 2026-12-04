@@ -27,7 +27,7 @@ typedef struct Audio {
 } Audio;
 
 bool audio_init(void);
-void audio_destroy(void);
+bool audio_destroy(void);
 void audio_data_cb(const uint8_t *buf, size_t len);
 bool audio_update_sample_rate(uint16_t sample_rate);
 

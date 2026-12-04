@@ -17,8 +17,8 @@ typedef enum SystemState {
     ST_ERROR = 0x01,         /* This state shows that is restart required */
 
     /* Audio, ringbuf etc initialization */
-    ST_BASIC_INIT = 0x10,         /* Init request accepted */
-    ST_BASIC_INIT_SUCCESS = 0x11, /* Successfully initialized */
+    ST_AUDIO_INIT = 0x10,         /* Init request accepted */
+    ST_AUDIO_INIT_SUCCESS = 0x11, /* Successfully initialized */
 
     /* Two independent operating modes.
      * Only one of them can be active at any given time. */
@@ -41,10 +41,12 @@ typedef enum SystemState {
 } SystemState;
 
 typedef enum SystemEvent {
+    EV_RUNTIME_ERROR = 0x01,
+
     /* Basic initialization events */
-    EV_BASIC_INIT_REQ = 0x10,
-    EV_BASIC_INIT_SUCCESS = 0x11,
-    EV_BASIC_INIT_ERROR = 0x12,
+    EV_AUDIO_INIT_REQ = 0x10,
+    EV_AUDIO_INIT_SUCCESS = 0x11,
+    EV_AUDIO_INIT_ERROR = 0x12,
 
     /* Bluetooth mode events */
     EV_BTH_INIT_REQ = 0x20,
@@ -78,8 +80,8 @@ typedef enum SystemEvent {
 typedef enum SystemAction {
     ACT_NOP = 0,
 
-    ACT_BASIC_INIT = BIT0,
-    ACT_BASIC_DESTROY = BIT1,
+    ACT_AUDIO_INIT = BIT0,
+    ACT_AUDIO_DESTROY = BIT1,
     /* Choose between bluetooth and wifi.
      * Must call either EV_BTH_INIT_REQ or EV_WIFI_INIT_REQ */
     ACT_INIT_CONN_MODE = BIT2,
@@ -90,11 +92,11 @@ typedef enum SystemAction {
 
     /* wifi */
     ACT_WIFI_INIT = BIT5,
-    ACT_WIFI_DESTROY= BIT6,
+    ACT_WIFI_DESTROY = BIT6,
 
     /* discovery */
-    ACT_DISCOVERY_START= BIT8,
-    ACT_DISCOVERY_STOP= BIT9,
+    ACT_DISCOVERY_START = BIT8,
+    ACT_DISCOVERY_STOP = BIT9,
 
     /* client connection */
     ACT_CL_CONN_INIT = BIT10,

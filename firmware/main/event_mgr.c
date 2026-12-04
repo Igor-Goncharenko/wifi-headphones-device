@@ -26,29 +26,6 @@ static SystemEventMgr s_mgr = {
 
 /***** Actions *****/
 
-static bool act_basic_init_cb(void) {
-    ESP_LOGD(TAG, "%s: callback reached", __func__);
-
-    bool ret = true;
-    if (!(ret = audio_init())) {
-        ESP_LOGE(TAG, "%s: audio_init failed", __func__);
-    }
-
-    SystemEvent res_event = (ret) ? EV_BASIC_INIT_SUCCESS : EV_BASIC_INIT_ERROR;
-    if (!event_mgr_send_event(res_event)) {
-        ESP_LOGE(TAG, "%s: event_mgr_send_event failed", __func__);
-        return false;
-    }
-    return true;
-}
-
-static bool act_basic_destroy_cb(void) {
-    ESP_LOGD(TAG, "%s: callback reached", __func__);
-    audio_destroy();
-    /* No event */
-    return true;
-}
-
 static bool act_init_conn_mode_cb(void) {
     ESP_LOGD(TAG, "%s: callback reached", __func__);
 
@@ -61,90 +38,15 @@ static bool act_init_conn_mode_cb(void) {
     return true;
 }
 
-static bool act_bth_init_cb(void) {
-    ESP_LOGD(TAG, "%s: callback reached", __func__);
-    bool ret;
-
-    if (!(ret = bluetooth_init())) {
-        ESP_LOGE(TAG, "%s: bluetooth_init failed", __func__);
-    }
-    SystemEvent event = (ret) ? EV_BTH_INIT_SUCCESS : EV_BTH_INIT_ERROR;
-    if (!event_mgr_send_event(event)) {
-        ESP_LOGE(TAG, "%s: event_mgr_send_event failed", __func__);
-        return false;
-    }
-    return true;
-}
-
-static bool act_bth_destroy_cb(void) {
-    ESP_LOGD(TAG, "%s: callback reached", __func__);
-    bluetooth_destroy();
-    /* No event */
-    return true;
-}
-
-static bool act_wifi_init_cb(void) {
-    ESP_LOGD(TAG, "%s: callback reached", __func__);
-    /* NOTE: Here must be implementation */
-    if (!event_mgr_send_event(EV_WIFI_INIT_SUCCESS)) {
-        ESP_LOGE(TAG, "%s: event_mgr_send_event failed", __func__);
-        return false;
-    }
-    return true;
-}
-
-static bool act_wifi_destroy_cb(void) {
-    ESP_LOGD(TAG, "%s: callback reached", __func__);
-    /* NOTE: Here must be implementation */
-
-    /* No event */
-    return true;
-}
-
-static bool act_discovery_start_cb(void) {
-    ESP_LOGD(TAG, "%s: callback reached", __func__);
-    /* NOTE: Here must be implementation */
-    if (!event_mgr_send_event(EV_DISCOVERY_INIT_SUCCESS)) {
-        ESP_LOGE(TAG, "%s: event_mgr_send_event failed", __func__);
-        return false;
-    }
-    return true;
-}
-
-static bool act_discovery_stop_cb(void) {
-    ESP_LOGD(TAG, "%s: callback reached", __func__);
-    /* NOTE: Here must be implementation */
-
-    /* No event */
-    return true;
-}
-
-static bool act_cl_conn_init_cb(void) {
-    ESP_LOGD(TAG, "%s: callback reached", __func__);
-    /* NOTE: Here must be implementation */
-    if (!event_mgr_send_event(EV_CL_CONN_INIT_SUCCESS)) {
-        ESP_LOGE(TAG, "%s: event_mgr_send_event failed", __func__);
-        return false;
-    }
-    return true;
-}
-
-static bool act_cl_conn_close_cb(void) {
-    ESP_LOGD(TAG, "%s: callback reached", __func__);
-    /* NOTE: Here must be implementation */
-
-    /* No event */
-    return true;
-}
-
 static bool act_restart_cb(void) {
     ESP_LOGD(TAG, "%s: callback reached", __func__);
-    /* NOTE: Here must be implementation */
-    if (!event_mgr_send_event(EV_RESTART_REQ)) {
-        ESP_LOGE(TAG, "%s: event_mgr_send_event failed", __func__);
+    if (s_mgr.state == ST_ERROR) {
+        event_mgr_send_event(EV_RESTART_REQ);
+        return true;
+    } else {
+        ESP_LOGE(TAG, "%s: incorrect state for EV_RESTART_REQ: 0x%02x", s_mgr.state);
         return false;
     }
-    return true;
 }
 
 static const SystemActionHandler ACTIONS[] = {
@@ -153,12 +55,12 @@ static const SystemActionHandler ACTIONS[] = {
         .callback = NULL,
     },
     {
-        .action = ACT_BASIC_INIT,
-        .callback = act_basic_init_cb,
+        .action = ACT_AUDIO_INIT,
+        .callback = audio_init,
     },
     {
-        .action = ACT_BASIC_DESTROY,
-        .callback = act_basic_destroy_cb,
+        .action = ACT_AUDIO_DESTROY,
+        .callback = audio_destroy,
     },
     {
         .action = ACT_INIT_CONN_MODE,
@@ -166,36 +68,36 @@ static const SystemActionHandler ACTIONS[] = {
     },
     {
         .action = ACT_BTH_INIT,
-        .callback = act_bth_init_cb,
+        .callback = bluetooth_init,
     },
     {
         .action = ACT_BTH_DESTROY,
-        .callback = act_bth_destroy_cb,
+        .callback = bluetooth_destroy,
     },
     {
         .action = ACT_WIFI_INIT,
-        .callback = act_wifi_init_cb,
+        .callback = NULL,
     },
     {
         .action = ACT_WIFI_DESTROY,
-        .callback = act_wifi_destroy_cb,
+        .callback = NULL,
     },
     {
         .action = ACT_DISCOVERY_START,
-        .callback = act_discovery_start_cb,
+        .callback = NULL,
     },
     {
         .action = ACT_DISCOVERY_STOP,
-        .callback = act_discovery_stop_cb,
+        .callback = NULL,
     },
     {
         .action = ACT_CL_CONN_INIT,
-        .callback = act_cl_conn_init_cb,
+        .callback = NULL,
     },
 
     {
         .action = ACT_CL_CONN_CLOSE,
-        .callback = act_cl_conn_close_cb,
+        .callback = NULL,
     },
     {
         .action = ACT_RESTART_REQUEST,
@@ -224,25 +126,25 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
         .from = ST_ERROR,
         .event = EV_RESTART_REQ,
         .to = ST_UNINITIALIZED,
-        .actions = ACT_CL_CONN_CLOSE | ACT_WIFI_DESTROY | ACT_BTH_DESTROY | ACT_BASIC_DESTROY,
+        .actions = ACT_CL_CONN_CLOSE | ACT_WIFI_DESTROY | ACT_BTH_DESTROY | ACT_AUDIO_DESTROY,
     },
 
     /* Basic initialization */
     {
         .from = ST_UNINITIALIZED,
-        .event = EV_BASIC_INIT_REQ,
-        .to = ST_BASIC_INIT,
-        .actions = ACT_BASIC_INIT,
+        .event = EV_AUDIO_INIT_REQ,
+        .to = ST_AUDIO_INIT,
+        .actions = ACT_AUDIO_INIT,
     },
     {
-        .from = ST_BASIC_INIT,
-        .event = EV_BASIC_INIT_SUCCESS,
-        .to = ST_BASIC_INIT_SUCCESS,
+        .from = ST_AUDIO_INIT,
+        .event = EV_AUDIO_INIT_SUCCESS,
+        .to = ST_AUDIO_INIT_SUCCESS,
         .actions = ACT_INIT_CONN_MODE,
     },
     {
-        .from = ST_BASIC_INIT,
-        .event = EV_BASIC_INIT_ERROR,
+        .from = ST_AUDIO_INIT,
+        .event = EV_AUDIO_INIT_ERROR,
         .to = ST_ERROR,
         .actions = ACT_RESTART_REQUEST,
     },
@@ -262,7 +164,7 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
     },
 
     {
-        .from = ST_BASIC_INIT_SUCCESS,
+        .from = ST_AUDIO_INIT_SUCCESS,
         .event = EV_BTH_INIT_REQ,
         .to = ST_BTH_MOD_INIT,
         .actions = ACT_BTH_INIT,
@@ -277,7 +179,7 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
         .from = ST_BTH_MOD_INIT,
         .event = EV_BTH_INIT_ERROR,
         .to = ST_ERROR,
-        .actions = ACT_BTH_DESTROY | ACT_RESTART_REQUEST,
+        .actions = ACT_RESTART_REQUEST,
     },
 
     /* WiFi transitions */
@@ -295,7 +197,7 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
     },
 
     {
-        .from = ST_BASIC_INIT_SUCCESS,
+        .from = ST_AUDIO_INIT_SUCCESS,
         .event = EV_WIFI_INIT_REQ,
         .to = ST_WIFI_MOD_INIT,
         .actions = ACT_WIFI_INIT,
@@ -487,8 +389,8 @@ bool event_mgr_init(void) {
 
     atomic_store(&s_mgr.running, true);
 
-    if (xTaskCreate(event_mgr_event_task, "event_mgr_event_task", 4096, NULL, 5, &s_mgr.event_hndl) !=
-        pdTRUE) {
+    if (xTaskCreate(event_mgr_event_task, "event_mgr_event_task", 4096, NULL, 5,
+                    &s_mgr.event_hndl) != pdTRUE) {
         ESP_LOGE(TAG, "%s: Failed to create task \", __func__event_mgr_event_task\"");
         event_mgr_destroy();
         return false;
