@@ -25,19 +25,19 @@ typedef enum SystemState {
 
     /* 1. Bluetooth mode */
     ST_BTH_MOD_INIT = 0x20,
-    ST_BTH_MOD_INIT_SUCCESS = 0x21,
+    ST_BTH_MOD_ACTIVE = 0x21,
 
     /* 2. WiFi mode */
     ST_WIFI_MOD_INIT = 0x30,
-    ST_WIFI_MOD_INIT_SUCCESS = 0x31,
+    ST_WIFI_MOD_ACTIVE = 0x31,
 
     /* discovery */
     ST_DISCOVERY_INIT = 0x40,
-    ST_DISCOVERY_INIT_SUCCESS = 0x41,
+    ST_DISCOVERY_ACTIVE = 0x41,
 
     /* client connection */
     ST_CL_CONN_INIT = 0x50,
-    ST_CL_CONN_INIT_SUCCESS = 0x51,
+    ST_CL_CONN_ACTIVE = 0x51,
 } SystemState;
 
 typedef enum SystemEvent {
@@ -85,16 +85,16 @@ typedef enum SystemAction {
     ACT_INIT_CONN_MODE = BIT2,
 
     /* bluetooth */
-    ACT_INIT_BTH = BIT3,
-    ACT_DESTROY_BTH = BIT4,
+    ACT_BTH_INIT = BIT3,
+    ACT_BTH_DESTROY = BIT4,
 
     /* wifi */
-    ACT_INIT_WIFI = BIT5,
-    ACT_DESTROY_WIFI = BIT6,
+    ACT_WIFI_INIT = BIT5,
+    ACT_WIFI_DESTROY= BIT6,
 
     /* discovery */
-    ACT_START_DISCOVERY = BIT8,
-    ACT_STOP_DISCOVERY = BIT9,
+    ACT_DISCOVERY_START= BIT8,
+    ACT_DISCOVERY_STOP= BIT9,
 
     /* client connection */
     ACT_CL_CONN_INIT = BIT10,

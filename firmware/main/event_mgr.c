@@ -13,7 +13,7 @@
 
 static const char *TAG = "EVENT_MGR";
 
-static SystemEventMgr mgr = {
+static SystemEventMgr s_mgr = {
     .initialized = false,
     .state = ST_UNINITIALIZED,
     .event_mtx = NULL,
@@ -61,7 +61,7 @@ static bool act_init_conn_mode_cb(void) {
     return true;
 }
 
-static bool act_init_bth_cb(void) {
+static bool act_bth_init_cb(void) {
     ESP_LOGD(TAG, "%s: callback reached", __func__);
     bool ret;
 
@@ -76,14 +76,14 @@ static bool act_init_bth_cb(void) {
     return true;
 }
 
-static bool act_destroy_bth_cb(void) {
+static bool act_bth_destroy_cb(void) {
     ESP_LOGD(TAG, "%s: callback reached", __func__);
     bluetooth_destroy();
     /* No event */
     return true;
 }
 
-static bool act_init_wifi_cb(void) {
+static bool act_wifi_init_cb(void) {
     ESP_LOGD(TAG, "%s: callback reached", __func__);
     /* NOTE: Here must be implementation */
     if (!event_mgr_send_event(EV_WIFI_INIT_SUCCESS)) {
@@ -93,7 +93,7 @@ static bool act_init_wifi_cb(void) {
     return true;
 }
 
-static bool act_destroy_wifi_cb(void) {
+static bool act_wifi_destroy_cb(void) {
     ESP_LOGD(TAG, "%s: callback reached", __func__);
     /* NOTE: Here must be implementation */
 
@@ -101,7 +101,7 @@ static bool act_destroy_wifi_cb(void) {
     return true;
 }
 
-static bool act_start_discovery_cb(void) {
+static bool act_discovery_start_cb(void) {
     ESP_LOGD(TAG, "%s: callback reached", __func__);
     /* NOTE: Here must be implementation */
     if (!event_mgr_send_event(EV_DISCOVERY_INIT_SUCCESS)) {
@@ -111,7 +111,7 @@ static bool act_start_discovery_cb(void) {
     return true;
 }
 
-static bool act_stop_discovery_cb(void) {
+static bool act_discovery_stop_cb(void) {
     ESP_LOGD(TAG, "%s: callback reached", __func__);
     /* NOTE: Here must be implementation */
 
@@ -165,28 +165,28 @@ static const SystemActionHandler ACTIONS[] = {
         .callback = act_init_conn_mode_cb,
     },
     {
-        .action = ACT_INIT_BTH,
-        .callback = act_init_bth_cb,
+        .action = ACT_BTH_INIT,
+        .callback = act_bth_init_cb,
     },
     {
-        .action = ACT_DESTROY_BTH,
-        .callback = act_destroy_bth_cb,
+        .action = ACT_BTH_DESTROY,
+        .callback = act_bth_destroy_cb,
     },
     {
-        .action = ACT_INIT_WIFI,
-        .callback = act_init_wifi_cb,
+        .action = ACT_WIFI_INIT,
+        .callback = act_wifi_init_cb,
     },
     {
-        .action = ACT_DESTROY_WIFI,
-        .callback = act_destroy_wifi_cb,
+        .action = ACT_WIFI_DESTROY,
+        .callback = act_wifi_destroy_cb,
     },
     {
-        .action = ACT_START_DISCOVERY,
-        .callback = act_start_discovery_cb,
+        .action = ACT_DISCOVERY_START,
+        .callback = act_discovery_start_cb,
     },
     {
-        .action = ACT_STOP_DISCOVERY,
-        .callback = act_stop_discovery_cb,
+        .action = ACT_DISCOVERY_STOP,
+        .callback = act_discovery_stop_cb,
     },
     {
         .action = ACT_CL_CONN_INIT,
@@ -224,7 +224,7 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
         .from = ST_ERROR,
         .event = EV_RESTART_REQ,
         .to = ST_UNINITIALIZED,
-        .actions = ACT_CL_CONN_CLOSE | ACT_DESTROY_WIFI | ACT_DESTROY_BTH | ACT_BASIC_DESTROY,
+        .actions = ACT_CL_CONN_CLOSE | ACT_WIFI_DESTROY | ACT_BTH_DESTROY | ACT_BASIC_DESTROY,
     },
 
     /* Basic initialization */
@@ -252,32 +252,32 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
         .from = ST_BTH_MOD_INIT,
         .event = EV_BTH_DISCONNECTED,
         .to = ST_BTH_MOD_INIT,
-        .actions = ACT_INIT_BTH,
+        .actions = ACT_BTH_INIT,
     },
     {
-        .from = ST_BTH_MOD_INIT_SUCCESS,
+        .from = ST_BTH_MOD_ACTIVE,
         .event = EV_BTH_DISCONNECTED,
         .to = ST_BTH_MOD_INIT,
-        .actions = ACT_INIT_BTH,
+        .actions = ACT_BTH_INIT,
     },
 
     {
         .from = ST_BASIC_INIT_SUCCESS,
         .event = EV_BTH_INIT_REQ,
         .to = ST_BTH_MOD_INIT,
-        .actions = ACT_INIT_BTH,
+        .actions = ACT_BTH_INIT,
     },
     {
         .from = ST_BTH_MOD_INIT,
         .event = EV_BTH_INIT_SUCCESS,
-        .to = ST_BTH_MOD_INIT_SUCCESS,
+        .to = ST_BTH_MOD_ACTIVE,
         .actions = ACT_NOP,
     },
     {
         .from = ST_BTH_MOD_INIT,
         .event = EV_BTH_INIT_ERROR,
         .to = ST_ERROR,
-        .actions = ACT_DESTROY_BTH | ACT_RESTART_REQUEST,
+        .actions = ACT_BTH_DESTROY | ACT_RESTART_REQUEST,
     },
 
     /* WiFi transitions */
@@ -285,25 +285,25 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
         .from = ST_WIFI_MOD_INIT,
         .event = EV_WIFI_DISCONNECTED,
         .to = ST_WIFI_MOD_INIT,
-        .actions = ACT_INIT_WIFI,
+        .actions = ACT_WIFI_INIT,
     },
     {
-        .from = ST_WIFI_MOD_INIT_SUCCESS,
+        .from = ST_WIFI_MOD_ACTIVE,
         .event = EV_WIFI_DISCONNECTED,
         .to = ST_WIFI_MOD_INIT,
-        .actions = ACT_INIT_WIFI,
+        .actions = ACT_WIFI_INIT,
     },
 
     {
         .from = ST_BASIC_INIT_SUCCESS,
         .event = EV_WIFI_INIT_REQ,
         .to = ST_WIFI_MOD_INIT,
-        .actions = ACT_INIT_WIFI,
+        .actions = ACT_WIFI_INIT,
     },
     {
         .from = ST_WIFI_MOD_INIT,
         .event = EV_WIFI_INIT_SUCCESS,
-        .to = ST_WIFI_MOD_INIT_SUCCESS,
+        .to = ST_WIFI_MOD_ACTIVE,
         .actions = ACT_NOP,
     },
     {
@@ -318,25 +318,25 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
         .from = ST_DISCOVERY_INIT,
         .event = EV_WIFI_DISCONNECTED,
         .to = ST_WIFI_MOD_INIT,
-        .actions = ACT_INIT_WIFI,
+        .actions = ACT_WIFI_INIT,
     },
     {
-        .from = ST_DISCOVERY_INIT_SUCCESS,
+        .from = ST_DISCOVERY_ACTIVE,
         .event = EV_WIFI_DISCONNECTED,
         .to = ST_WIFI_MOD_INIT,
-        .actions = ACT_INIT_WIFI,
+        .actions = ACT_WIFI_INIT,
     },
 
     {
-        .from = ST_WIFI_MOD_INIT_SUCCESS,
+        .from = ST_WIFI_MOD_ACTIVE,
         .event = EV_WIFI_GOT_IP,
         .to = ST_DISCOVERY_INIT,
-        .actions = ACT_START_DISCOVERY,
+        .actions = ACT_DISCOVERY_START,
     },
     {
         .from = ST_DISCOVERY_INIT,
         .event = EV_DISCOVERY_INIT_SUCCESS,
-        .to = ST_DISCOVERY_INIT_SUCCESS,
+        .to = ST_DISCOVERY_ACTIVE,
         .actions = ACT_NOP,
     },
     {
@@ -348,47 +348,47 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
 
     /* client connection */
     {
-        .from = ST_CL_CONN_INIT_SUCCESS,
+        .from = ST_CL_CONN_ACTIVE,
         .event = EV_WIFI_DISCONNECTED,
         .to = ST_WIFI_MOD_INIT,
-        .actions = ACT_INIT_WIFI,
+        .actions = ACT_WIFI_INIT,
     },
     {
         .from = ST_CL_CONN_INIT,
         .event = EV_WIFI_DISCONNECTED,
         .to = ST_WIFI_MOD_INIT,
-        .actions = ACT_INIT_WIFI,
+        .actions = ACT_WIFI_INIT,
     },
 
     {
-        .from = ST_DISCOVERY_INIT_SUCCESS,
+        .from = ST_DISCOVERY_ACTIVE,
         .event = EV_CLIENT_CONNECTED,
         .to = ST_CL_CONN_INIT,
-        .actions = ACT_STOP_DISCOVERY | ACT_CL_CONN_INIT,
+        .actions = ACT_DISCOVERY_STOP | ACT_CL_CONN_INIT,
     },
     {
         .from = ST_CL_CONN_INIT,
         .event = EV_CL_CONN_INIT_SUCCESS,
-        .to = ST_CL_CONN_INIT_SUCCESS,
+        .to = ST_CL_CONN_ACTIVE,
         .actions = ACT_NOP,
     },
     {
         .from = ST_CL_CONN_INIT,
         .event = EV_CL_CONN_INIT_ERROR,
         .to = ST_DISCOVERY_INIT,
-        .actions = ACT_START_DISCOVERY,
+        .actions = ACT_DISCOVERY_START,
     },
     {
-        .from = ST_CL_CONN_INIT_SUCCESS,
+        .from = ST_CL_CONN_ACTIVE,
         .event = EV_CL_CONN_DISCONNECT,
         .to = ST_DISCOVERY_INIT,
-        .actions = ACT_CL_CONN_CLOSE | ACT_START_DISCOVERY,
+        .actions = ACT_CL_CONN_CLOSE | ACT_DISCOVERY_START,
     },
     {
-        .from = ST_CL_CONN_INIT_SUCCESS,
+        .from = ST_CL_CONN_ACTIVE,
         .event = EV_CL_CONN_LOST_CONNECTION,
         .to = ST_DISCOVERY_INIT,
-        .actions = ACT_CL_CONN_CLOSE | ACT_START_DISCOVERY,
+        .actions = ACT_CL_CONN_CLOSE | ACT_DISCOVERY_START,
     },
 };
 static const size_t N_TRANSITIONS = sizeof(TRANSITIONS) / sizeof(SystemEventMgrTransition);
@@ -403,24 +403,24 @@ static const SystemEventMgrTransition *find_transition(SystemState state, System
 }
 
 static void handle_event(SystemEvent event) {
-    ESP_LOGI(TAG, "%s: Handling event=0x%02x, state=0x%02x", __func__, event, mgr.state);
+    ESP_LOGI(TAG, "%s: Handling event=0x%02x, state=0x%02x", __func__, event, s_mgr.state);
 
-    if (mgr.state == ST_ERROR) {
+    if (s_mgr.state == ST_ERROR) {
         ESP_LOGW(TAG, "%s: In 'ST_ERROR' state, ignoring event 0x%02x", __func__, event);
         return;
     }
 
-    const SystemEventMgrTransition *t = find_transition(mgr.state, event);
+    const SystemEventMgrTransition *t = find_transition(s_mgr.state, event);
 
     if (t != NULL) {
-        if (!xQueueSend(mgr.actions_queue, &t->actions, pdMS_TO_TICKS(100))) {
+        if (!xQueueSend(s_mgr.actions_queue, &t->actions, pdMS_TO_TICKS(100))) {
             ESP_LOGW(TAG, "%s: Event queue full, dropping event 0x%X", __func__, event);
         } else {
-            mgr.state = t->to;
+            s_mgr.state = t->to;
         }
     } else {
         ESP_LOGE(TAG, "%s: Incorrect transition: state(0x%02x) -> event(0x%02x)", __func__,
-                 mgr.state, event);
+                 s_mgr.state, event);
     }
 }
 
@@ -431,13 +431,13 @@ static void event_mgr_event_task(void *arg) {
 
     ESP_LOGI(TAG, "%s: Event Manager Actions task started", __func__);
 
-    while (atomic_load(&mgr.running)) {
-        if (xQueueReceive(mgr.event_queue, &event, pdMS_TO_TICKS(1000)) == pdTRUE) {
+    while (atomic_load(&s_mgr.running)) {
+        if (xQueueReceive(s_mgr.event_queue, &event, pdMS_TO_TICKS(1000)) == pdTRUE) {
             handle_event(event);
         }
     }
 
-    mgr.event_hndl = NULL;
+    s_mgr.event_hndl = NULL;
     vTaskDelete(NULL);
 }
 
@@ -446,115 +446,115 @@ static void event_mgr_actions_task(void *arg) {
 
     ESP_LOGI(TAG, "%s: Event Manager Actions task started", __func__);
 
-    while (atomic_load(&mgr.running)) {
-        if (xQueueReceive(mgr.actions_queue, &action, pdMS_TO_TICKS(1000)) == pdTRUE) {
+    while (atomic_load(&s_mgr.running)) {
+        if (xQueueReceive(s_mgr.actions_queue, &action, pdMS_TO_TICKS(1000)) == pdTRUE) {
             handle_action(action);
         }
     }
 
-    mgr.actions_hndl = NULL;
+    s_mgr.actions_hndl = NULL;
     vTaskDelete(NULL);
 }
 
 /***** api functions *****/
 
 bool event_mgr_init(void) {
-    if (mgr.initialized) {
+    if (s_mgr.initialized) {
         ESP_LOGW(TAG, "%s: Event manager already initialized", __func__);
         return false;
     }
 
-    mgr.event_queue = xQueueCreate(EVENT_MGR_EVENT_QUEUE_LEN, sizeof(SystemEvent));
-    if (mgr.event_queue == NULL) {
+    s_mgr.event_queue = xQueueCreate(EVENT_MGR_EVENT_QUEUE_LEN, sizeof(SystemEvent));
+    if (s_mgr.event_queue == NULL) {
         ESP_LOGE(TAG, "%s: failed to init event_queue", __func__);
         event_mgr_destroy();
         return false;
     }
 
-    mgr.actions_queue = xQueueCreate(EVENT_MGR_ACTIONS_QUEUE_LEN, sizeof(uint32_t));
-    if (mgr.actions_queue == NULL) {
+    s_mgr.actions_queue = xQueueCreate(EVENT_MGR_ACTIONS_QUEUE_LEN, sizeof(uint32_t));
+    if (s_mgr.actions_queue == NULL) {
         ESP_LOGE(TAG, "%s: failed to init action_queue", __func__);
         event_mgr_destroy();
         return false;
     }
 
-    mgr.event_mtx = xSemaphoreCreateMutex();
-    if (mgr.event_mtx == NULL) {
+    s_mgr.event_mtx = xSemaphoreCreateMutex();
+    if (s_mgr.event_mtx == NULL) {
         ESP_LOGE(TAG, "%s: failed to init mtx", __func__);
         event_mgr_destroy();
         return false;
     }
 
-    atomic_store(&mgr.running, true);
+    atomic_store(&s_mgr.running, true);
 
-    if (xTaskCreate(event_mgr_event_task, "event_mgr_event_task", 4096, NULL, 5, &mgr.event_hndl) !=
+    if (xTaskCreate(event_mgr_event_task, "event_mgr_event_task", 4096, NULL, 5, &s_mgr.event_hndl) !=
         pdTRUE) {
         ESP_LOGE(TAG, "%s: Failed to create task \", __func__event_mgr_event_task\"");
         event_mgr_destroy();
         return false;
     }
     if (xTaskCreate(event_mgr_actions_task, "event_mgr_actions_task", 4096, NULL, 5,
-                    &mgr.actions_hndl) != pdTRUE) {
+                    &s_mgr.actions_hndl) != pdTRUE) {
         ESP_LOGE(TAG, "%s: Failed to create task \", __func__event_mgr_event_task\"");
         event_mgr_destroy();
         return false;
     }
 
     ESP_LOGI(TAG, "%s: event manager created successfully", __func__);
-    mgr.initialized = true;
+    s_mgr.initialized = true;
     return true;
 }
 
 void event_mgr_destroy(void) {
-    atomic_store(&mgr.running, false);
+    atomic_store(&s_mgr.running, false);
     /* Wait for tasks to exit (they set handle to NULL before vTaskDelete). */
-    for (int i = 0; i < 200 && (mgr.event_hndl || mgr.actions_hndl); i++) {
+    for (int i = 0; i < 200 && (s_mgr.event_hndl || s_mgr.actions_hndl); i++) {
         vTaskDelay(pdMS_TO_TICKS(10));
     }
 
-    if (mgr.event_hndl || mgr.actions_hndl) {
+    if (s_mgr.event_hndl || s_mgr.actions_hndl) {
         ESP_LOGW(TAG, "%s: Tasks did not finish in time, force stop", __func__);
-        if (mgr.event_hndl) {
-            vTaskDelete(mgr.event_hndl);
-            mgr.event_hndl = NULL;
+        if (s_mgr.event_hndl) {
+            vTaskDelete(s_mgr.event_hndl);
+            s_mgr.event_hndl = NULL;
         }
-        if (mgr.actions_hndl) {
-            vTaskDelete(mgr.actions_hndl);
-            mgr.actions_hndl = NULL;
+        if (s_mgr.actions_hndl) {
+            vTaskDelete(s_mgr.actions_hndl);
+            s_mgr.actions_hndl = NULL;
         }
     }
 
-    if (mgr.event_queue != NULL) {
-        vQueueDelete(mgr.event_queue);
-        mgr.event_queue = NULL;
+    if (s_mgr.event_queue != NULL) {
+        vQueueDelete(s_mgr.event_queue);
+        s_mgr.event_queue = NULL;
     }
-    if (mgr.actions_queue != NULL) {
-        vQueueDelete(mgr.actions_queue);
-        mgr.actions_queue = NULL;
+    if (s_mgr.actions_queue != NULL) {
+        vQueueDelete(s_mgr.actions_queue);
+        s_mgr.actions_queue = NULL;
     }
-    if (mgr.event_mtx != NULL) {
-        vSemaphoreDelete(mgr.event_mtx);
-        mgr.event_mtx = NULL;
+    if (s_mgr.event_mtx != NULL) {
+        vSemaphoreDelete(s_mgr.event_mtx);
+        s_mgr.event_mtx = NULL;
     }
 
     ESP_LOGI(TAG, "%s: event manager destroyed", __func__);
-    mgr.initialized = false;
+    s_mgr.initialized = false;
 }
 
 bool event_mgr_send_event(SystemEvent event) {
-    if (!atomic_load(&mgr.running)) {
+    if (!atomic_load(&s_mgr.running)) {
         ESP_LOGW(TAG, "%s: Event manager is not running", __func__);
         return false;
     }
 
     bool ret = true;
 
-    if (xSemaphoreTake(mgr.event_mtx, pdMS_TO_TICKS(100)) == pdTRUE) {
-        if (!xQueueSend(mgr.event_queue, &event, pdMS_TO_TICKS(100))) {
+    if (xSemaphoreTake(s_mgr.event_mtx, pdMS_TO_TICKS(100)) == pdTRUE) {
+        if (!xQueueSend(s_mgr.event_queue, &event, pdMS_TO_TICKS(100))) {
             ESP_LOGW(TAG, "%s: Event queue full, dropping event 0x%X", __func__, event);
             ret = false;
         }
-        xSemaphoreGive(mgr.event_mtx);
+        xSemaphoreGive(s_mgr.event_mtx);
     } else {
         ESP_LOGW(TAG, "%s: Failed to take mutex, dropping event 0x%X", __func__, event);
         ret = false;
