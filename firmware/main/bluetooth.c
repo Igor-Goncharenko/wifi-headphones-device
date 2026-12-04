@@ -7,12 +7,16 @@
 #include "esp_gap_bt_api.h"
 #include "esp_log.h"
 #include "event_mgr.h"
+#include "sdkconfig.h"
 
+#include <stdatomic.h>
 #include <stdbool.h>
 
-static const char *TAG = "BT";
+static _Atomic uint16_t s_sample_rate = ATOMIC_VAR_INIT(CONFIG_DEFAULT_SAMPLE_RATE);
 
-static inline void a2dp_data_cb(const uint8_t *buf, uint32_t len) {
+static const char *TAG = "BT_APP";
+
+static void a2dp_data_cb(const uint8_t *buf, uint32_t len) {
     audio_data_cb(buf, len);
 }
 
@@ -26,18 +30,19 @@ static void a2dp_event_cb(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *param) {
             esp_a2d_cb_param_t *a2d = param;
             if (a2d->audio_cfg.mcc.type == ESP_A2D_MCT_SBC) {
                 uint8_t f = a2d->audio_cfg.mcc.cie.sbc_info.samp_freq;
-                uint16_t sample_rate = 44100; /* default sample rate */
+                uint16_t new_sample_rate = CONFIG_DEFAULT_SAMPLE_RATE;
                 if ((f & 0x10) != 0) {
-                    sample_rate = 48000;
+                    new_sample_rate = 48000;
                 } else if ((f & 0x20) != 0) {
-                    sample_rate = 44100;
+                    new_sample_rate = 44100;
                 } else if ((f & 0x40) != 0) {
-                    sample_rate = 32000;
+                    new_sample_rate = 32000;
                 }
 
                 ESP_LOGI(TAG, "%s: SBC configured, setting I2S sample rate to %d Hz", __func__,
-                         sample_rate);
-                audio_update_sample_rate(sample_rate);
+                         new_sample_rate);
+                event_mgr_send_event(EV_BTH_SAMPLE_RATE_CHANGED);
+                atomic_store(&s_sample_rate, new_sample_rate);
             }
             break;
         }
@@ -51,7 +56,7 @@ static void a2dp_event_cb(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *param) {
     }
 }
 
-bool bluetooth_init(void) {
+bool bth_init(void) {
     esp_err_t ret;
     esp_bt_controller_config_t bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
 
@@ -115,12 +120,12 @@ bool bluetooth_init(void) {
     return true;
 
 error:
-    bluetooth_destroy();
+    bth_destroy();
     event_mgr_send_event(EV_BTH_INIT_ERROR);
     return false;
 }
 
-bool bluetooth_destroy(void) {
+bool bth_destroy(void) {
     ESP_LOGI(TAG, "%s: Starting Bluetooth destroy sequence...", __func__);
 
     esp_err_t ret = esp_bluedroid_disable();
@@ -143,7 +148,16 @@ bool bluetooth_destroy(void) {
         ESP_LOGE(TAG, "%s: esp_bt_controller_deinit failed: %s", __func__, esp_err_to_name(ret));
     }
 
+    ret = esp_a2d_sink_deinit();
+    if (ret != ESP_OK && ret != ESP_ERR_INVALID_STATE) {
+        ESP_LOGE(TAG, "%s: esp_a2d_sink_deinit failed: %s", __func__, esp_err_to_name(ret));
+    }
+
     ESP_LOGI(TAG, "%s: Bluetooth destroy sequence completed.", __func__);
 
     return true;
+}
+
+uint16_t bth_get_sample_rate(void) {
+    return atomic_load(&s_sample_rate);
 }

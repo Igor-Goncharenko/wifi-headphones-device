@@ -2,8 +2,10 @@
 #define BLUETOOTH_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
-bool bluetooth_init(void);
-bool bluetooth_destroy(void);
+bool bth_init(void);
+bool bth_destroy(void);
+uint16_t bth_get_sample_rate(void);
 
 #endif /* BLUETOOTH_H */

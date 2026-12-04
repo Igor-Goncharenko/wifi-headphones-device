@@ -38,6 +38,15 @@ static bool act_init_conn_mode_cb(void) {
     return true;
 }
 
+static bool act_bth_update_sample_rate_cb(void) {
+    uint16_t sample_rate = bth_get_sample_rate();
+    if (!audio_update_sample_rate(sample_rate)) {
+        ESP_LOGE(TAG, "%s: failed to update sample rate");
+        return false;
+    }
+    return true;
+}
+
 static bool act_restart_cb(void) {
     ESP_LOGD(TAG, "%s: callback reached", __func__);
     if (s_mgr.state == ST_ERROR) {
@@ -68,11 +77,15 @@ static const SystemActionHandler ACTIONS[] = {
     },
     {
         .action = ACT_BTH_INIT,
-        .callback = bluetooth_init,
+        .callback = bth_init,
     },
     {
         .action = ACT_BTH_DESTROY,
-        .callback = bluetooth_destroy,
+        .callback = bth_destroy,
+    },
+    {
+        .action = ACT_BTH_UPDATE_SAMPLE_RATE,
+        .callback = act_bth_update_sample_rate_cb,
     },
     {
         .action = ACT_WIFI_INIT,
@@ -180,6 +193,12 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
         .event = EV_BTH_INIT_ERROR,
         .to = ST_ERROR,
         .actions = ACT_RESTART_REQUEST,
+    },
+    {
+        .from = ST_BTH_MOD_ACTIVE,
+        .event = EV_BTH_SAMPLE_RATE_CHANGED,
+        .to = ST_BTH_MOD_ACTIVE,
+        .actions = ACT_BTH_UPDATE_SAMPLE_RATE,
     },
 
     /* WiFi transitions */

@@ -53,6 +53,7 @@ typedef enum SystemEvent {
     EV_BTH_INIT_SUCCESS = 0x21,
     EV_BTH_INIT_ERROR = 0x22,
     EV_BTH_DISCONNECTED = 0x23,
+    EV_BTH_SAMPLE_RATE_CHANGED = 0x24,
 
     /* WiFi mode events */
     EV_WIFI_INIT_REQ = 0x30,
@@ -89,10 +90,11 @@ typedef enum SystemAction {
     /* bluetooth */
     ACT_BTH_INIT = BIT3,
     ACT_BTH_DESTROY = BIT4,
+    ACT_BTH_UPDATE_SAMPLE_RATE = BIT5,
 
     /* wifi */
-    ACT_WIFI_INIT = BIT5,
-    ACT_WIFI_DESTROY = BIT6,
+    ACT_WIFI_INIT = BIT6,
+    ACT_WIFI_DESTROY = BIT7,
 
     /* discovery */
     ACT_DISCOVERY_START = BIT8,

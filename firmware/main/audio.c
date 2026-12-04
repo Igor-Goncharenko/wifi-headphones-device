@@ -21,6 +21,8 @@ static Audio s_audio = {
     .i2s_chan = NULL,
     .i2s_task = NULL,
 
+    .sample_rate = ATOMIC_VAR_INIT(CONFIG_DEFAULT_SAMPLE_RATE),
+
     .packets_lost = 0,
 };
 
@@ -43,7 +45,7 @@ static bool i2s_init(void) {
     }
 
     i2s_std_config_t std_cfg = {
-        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(CONFIG_DEFAULT_SAMPLE_RATE),
+        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(atomic_load(&s_audio.sample_rate)),
         .slot_cfg =
             I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO),
         .gpio_cfg =
@@ -157,9 +159,16 @@ void audio_data_cb(const uint8_t *buf, size_t len) {
 
 bool audio_update_sample_rate(uint16_t sample_rate) {
     if (s_audio.i2s_chan == NULL) return false;
+    if (atomic_load(&s_audio.sample_rate) == sample_rate) return true;
+
     i2s_channel_disable(s_audio.i2s_chan);
     i2s_std_clk_config_t clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(sample_rate);
     esp_err_t ret = i2s_channel_reconfig_std_clock(s_audio.i2s_chan, &clk_cfg);
     i2s_channel_enable(s_audio.i2s_chan);
-    return ret == ESP_OK;
+
+    if (ret == ESP_OK) {
+        atomic_store(&s_audio.sample_rate, sample_rate);
+        return true;
+    }
+    return false;
 }

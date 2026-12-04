@@ -19,6 +19,8 @@ typedef struct Audio {
     i2s_chan_handle_t i2s_chan;
     TaskHandle_t i2s_task;
 
+    _Atomic uint16_t sample_rate;
+
     uint64_t packets_lost;
 } Audio;
 
