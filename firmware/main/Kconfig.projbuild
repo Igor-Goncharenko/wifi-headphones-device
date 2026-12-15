@@ -1,4 +1,8 @@
 menu "WiFi Headphones Configuration"
+    config DEVICE_NAME
+        string "Device name"
+        default "ESP_SPEAKER"
+
     menu "Audio"
         config DEFAULT_SAMPLE_RATE
             int "Default Sample Rate"

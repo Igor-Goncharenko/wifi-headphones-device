@@ -164,16 +164,10 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
 
     /* Bluetooth transitions */
     {
-        .from = ST_BTH_MOD_INIT,
-        .event = EV_BTH_DISCONNECTED,
-        .to = ST_BTH_MOD_INIT,
-        .actions = ACT_BTH_INIT,
-    },
-    {
         .from = ST_BTH_MOD_ACTIVE,
         .event = EV_BTH_DISCONNECTED,
-        .to = ST_BTH_MOD_INIT,
-        .actions = ACT_BTH_INIT,
+        .to = ST_BTH_MOD_ACTIVE,
+        .actions = ACT_NOP,
     },
 
     {

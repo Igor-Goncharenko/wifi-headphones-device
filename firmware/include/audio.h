@@ -8,7 +8,7 @@
 #include <stdatomic.h>
 #include <stdbool.h>
 
-#define RINGBUF_SIZE (32 * 1024) /* 32 kb */
+#define RINGBUF_SIZE (64 * 1024) /* 32 kb */
 
 typedef struct Audio {
     bool initialized;
