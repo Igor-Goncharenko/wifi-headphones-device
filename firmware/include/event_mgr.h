@@ -29,7 +29,7 @@ typedef enum SystemState {
 
     /* 2. WiFi mode */
     ST_WIFI_MOD_INIT = 0x30,
-    ST_WIFI_MOD_ACTIVE = 0x31,
+    /*ST_WIFI_MOD_ACTIVE = 0x31,*/
 
     /* discovery */
     ST_DISCOVERY_INIT = 0x40,
@@ -59,8 +59,7 @@ typedef enum SystemEvent {
     EV_WIFI_INIT_REQ = 0x30,
     EV_WIFI_INIT_SUCCESS = 0x31,
     EV_WIFI_INIT_ERROR = 0x32,
-    EV_WIFI_GOT_IP = 0x33,
-    EV_WIFI_DISCONNECTED = 0x34,
+    EV_WIFI_DISCONNECTED = 0x33,
 
     /* discovery */
     EV_DISCOVERY_INIT_SUCCESS = 0x40,

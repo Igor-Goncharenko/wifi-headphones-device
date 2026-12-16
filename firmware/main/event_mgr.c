@@ -6,6 +6,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
+#include "wifi.h"
 
 #include <stdatomic.h>
 #include <stddef.h>
@@ -29,7 +30,7 @@ static SystemEventMgr s_mgr = {
 static bool act_init_conn_mode_cb(void) {
     ESP_LOGD(TAG, "%s: callback reached", __func__);
 
-    bool cond = true; /* NOTE: Here must be implementation */
+    bool cond = false; /* NOTE: Here must be implementation */
     SystemEvent res_event = (cond) ? EV_BTH_INIT_REQ : EV_WIFI_INIT_REQ;
     if (!event_mgr_send_event(res_event)) {
         ESP_LOGE(TAG, "%s: event_mgr_send_event failed", __func__);
@@ -89,11 +90,11 @@ static const SystemActionHandler ACTIONS[] = {
     },
     {
         .action = ACT_WIFI_INIT,
-        .callback = NULL,
+        .callback = wifi_init,
     },
     {
         .action = ACT_WIFI_DESTROY,
-        .callback = NULL,
+        .callback = wifi_destroy,
     },
     {
         .action = ACT_DISCOVERY_START,
@@ -202,12 +203,12 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
         .to = ST_WIFI_MOD_INIT,
         .actions = ACT_WIFI_INIT,
     },
-    {
+    /*{
         .from = ST_WIFI_MOD_ACTIVE,
         .event = EV_WIFI_DISCONNECTED,
         .to = ST_WIFI_MOD_INIT,
         .actions = ACT_WIFI_INIT,
-    },
+    },*/
 
     {
         .from = ST_AUDIO_INIT_SUCCESS,
@@ -218,8 +219,8 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
     {
         .from = ST_WIFI_MOD_INIT,
         .event = EV_WIFI_INIT_SUCCESS,
-        .to = ST_WIFI_MOD_ACTIVE,
-        .actions = ACT_NOP,
+        .to = ST_DISCOVERY_INIT,
+        .actions = ACT_DISCOVERY_START,
     },
     {
         .from = ST_WIFI_MOD_INIT,
@@ -242,12 +243,12 @@ static const SystemEventMgrTransition TRANSITIONS[] = {
         .actions = ACT_WIFI_INIT,
     },
 
-    {
+    /*{
         .from = ST_WIFI_MOD_ACTIVE,
         .event = EV_WIFI_GOT_IP,
         .to = ST_DISCOVERY_INIT,
         .actions = ACT_DISCOVERY_START,
-    },
+    },*/
     {
         .from = ST_DISCOVERY_INIT,
         .event = EV_DISCOVERY_INIT_SUCCESS,
@@ -329,8 +330,10 @@ static void handle_event(SystemEvent event) {
 
     if (t != NULL) {
         if (!xQueueSend(s_mgr.actions_queue, &t->actions, pdMS_TO_TICKS(100))) {
-            ESP_LOGW(TAG, "%s: Event queue full, dropping event 0x%X", __func__, event);
+            ESP_LOGW(TAG, "%s: Event queue full, dropping action 0x%X", __func__, event);
         } else {
+            ESP_LOGI(TAG, "%s: TRANSITION from_state=0x%02x event=0x%02x, to_state=0x%02x",
+                     __func__, s_mgr.state, event, t->to);
             s_mgr.state = t->to;
         }
     } else {
@@ -404,13 +407,13 @@ bool event_mgr_init(void) {
 
     if (xTaskCreate(event_mgr_event_task, "event_mgr_event_task", 4096, NULL, 5,
                     &s_mgr.event_hndl) != pdTRUE) {
-        ESP_LOGE(TAG, "%s: Failed to create task \", __func__event_mgr_event_task\"");
+        ESP_LOGE(TAG, "%s: Failed to create task \", event_mgr_event_task\"", __func__);
         event_mgr_destroy();
         return false;
     }
     if (xTaskCreate(event_mgr_actions_task, "event_mgr_actions_task", 4096, NULL, 5,
                     &s_mgr.actions_hndl) != pdTRUE) {
-        ESP_LOGE(TAG, "%s: Failed to create task \", __func__event_mgr_event_task\"");
+        ESP_LOGE(TAG, "%s: Failed to create task \", event_mgr_event_task\"", __func__);
         event_mgr_destroy();
         return false;
     }

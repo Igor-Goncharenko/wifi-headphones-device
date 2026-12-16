@@ -2,6 +2,7 @@
 #include "esp_log.h"
 #include "event_mgr.h"
 #include "nvs_flash.h"
+#include "wifi.h"
 
 static const char *TAG = "MAIN";
 
@@ -14,6 +15,11 @@ void app_main(void) {
         ret = nvs_flash_init();
     }
     ESP_ERROR_CHECK(ret);
+
+    if (!wifi_module_init()) {
+        ESP_LOGE(TAG, "%s: wifi_module_init failed", __func__);
+        return;
+    }
 
     if (!event_mgr_init()) {
         ESP_LOGE(TAG, "%s: Failed to start Event Manager", __func__);

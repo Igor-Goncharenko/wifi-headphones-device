@@ -25,4 +25,31 @@ menu "WiFi Headphones Configuration"
             default 22
             range 2 39
     endmenu
+
+    menu "WiFi conf"
+        config WIFI_SSID
+            string "WiFi SSID"
+            default "myssid"
+            help
+                SSID (network name) for the example to connect to.
+
+        config WIFI_PASSWORD
+            string "WiFi Password"
+            default "mypassword"
+            help
+                WiFi password (WPA or WPA2) for the example to use.
+
+        config WIFI_MAXIMUM_RETRY
+            int "Maximum retry"
+            default 5
+            help
+                Set the Maximum retry to avoid station reconnecting to the AP
+                unlimited when the AP is really inexistent.
+
+        config WIFI_PW_ID
+            string "PASSWORD IDENTIFIER"
+            default ""
+            help
+                password identifier for SAE H2E
+    endmenu
 endmenu
