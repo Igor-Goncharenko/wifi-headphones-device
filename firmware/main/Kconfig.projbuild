@@ -3,6 +3,10 @@ menu "WiFi Headphones Configuration"
         string "Device name"
         default "ESP_SPEAKER"
 
+    config HANDSHAKE_PORT
+        int "Handshake port"
+        default 12345
+
     menu "Audio"
         config DEFAULT_SAMPLE_RATE
             int "Default Sample Rate"

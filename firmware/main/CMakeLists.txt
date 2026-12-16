@@ -1,9 +1,10 @@
 idf_component_register(
     SRCS
-        "main.c"
-        "event_mgr.c"
         "audio.c"
         "bluetooth.c"
+        "discovery.c"
+        "event_mgr.c"
+        "main.c"
         "wifi.c"
 
     INCLUDE_DIRS

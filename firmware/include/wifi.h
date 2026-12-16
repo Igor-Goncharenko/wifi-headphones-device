@@ -28,4 +28,7 @@ bool wifi_module_init(void);
  */
 void wifi_module_destroy(void);
 
+const uint8_t *get_mac(void);
+const uint8_t *get_ip4(void);
+
 #endif /* WIFI_H */

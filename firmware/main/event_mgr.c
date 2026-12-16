@@ -2,6 +2,7 @@
 
 #include "audio.h"
 #include "bluetooth.h"
+#include "discovery.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -98,11 +99,11 @@ static const SystemActionHandler ACTIONS[] = {
     },
     {
         .action = ACT_DISCOVERY_START,
-        .callback = NULL,
+        .callback = discovery_start,
     },
     {
         .action = ACT_DISCOVERY_STOP,
-        .callback = NULL,
+        .callback = discovery_stop,
     },
     {
         .action = ACT_CL_CONN_INIT,

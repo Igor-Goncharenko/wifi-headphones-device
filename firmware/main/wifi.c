@@ -3,6 +3,7 @@
 #include "esp_bit_defs.h"
 #include "esp_event.h"
 #include "esp_log.h"
+#include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_netif_types.h"
 #include "esp_wifi.h"
@@ -33,6 +34,7 @@ static uint8_t s_ip4[4];
 static esp_event_handler_instance_t s_instance_any_id = NULL;
 static esp_event_handler_instance_t s_instance_got_ip = NULL;
 static esp_netif_t *s_netif_hndl = NULL;
+static uint8_t s_mac[6] = {0};
 
 /* Functions */
 
@@ -177,7 +179,7 @@ error:
     return false;
 }
 
-const uint8_t *wifi_get_ip4(void) {
+const uint8_t *get_ip4(void) {
     if (!s_got_ip) {
         return NULL;
     }
@@ -248,8 +250,22 @@ bool wifi_destroy(void) {
     return true;
 }
 
+static void mac_init(void) {
+    esp_err_t err = esp_read_mac(s_mac, ESP_MAC_WIFI_STA);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "%s: esp_read_mac failed: %s. Generating random mac address",
+                 esp_err_to_name(err), __func__);
+    }
+}
+
 bool wifi_module_init(void) {
     esp_err_t err;
+
+    err = esp_read_mac(s_mac, ESP_MAC_WIFI_STA);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "%s: esp_read_mac failed: %s", __func__, esp_err_to_name(err));
+        return false;
+    }
 
     mutex = xSemaphoreCreateMutex();
     if (mutex == NULL) {
@@ -279,4 +295,8 @@ void wifi_module_destroy(void) {
     }
 
     /*esp_netif_deinit();*/
+}
+
+const uint8_t *get_mac(void) {
+    return s_mac;
 }
