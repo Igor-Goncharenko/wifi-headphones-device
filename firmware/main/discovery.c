@@ -89,9 +89,10 @@ static void discovery_response_init(discovery_response_t *resp) {
     memcpy(resp->name, CONFIG_DEVICE_NAME, s);
 
     const uint8_t *mac_ptr = get_mac();
-    snprintf(resp->mac, sizeof(resp->mac), "%02X:%02X:%02X:%02X:%02X:%02X", mac_ptr[0],
-              mac_ptr[1], mac_ptr[2], mac_ptr[3], mac_ptr[4], mac_ptr[5]);
-    resp->is_ipv6 = false;
+    if (mac_ptr != NULL) {
+        memcpy(resp->mac, mac_ptr, 6);
+    }
+    resp->flags = 0;
     resp->handshake_port = CONFIG_HANDSHAKE_PORT;
     const uint8_t *ip4_ptr = get_ip4();
     if (ip4_ptr != NULL) {
